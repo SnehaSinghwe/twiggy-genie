@@ -1,8 +1,60 @@
+# Two services, one image. Each has its OWN disk: a Render disk attaches to one service only.
+# Disks need paid instances. Region must match for private networking and cannot be changed later.
 services:
   - type: web
     name: twiggy-mcp
     runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: python server.py
     healthCheckPath: /health
+    autoDeployTrigger: "off"
+    disk:
+      name: twiggy-mcp-data
+      mountPath: /data
+      sizeGB: 1
     envVars:
-      - key: PUBLIC_URL
+      - key: PORT
+        value: "8000"
+      - key: DB
+        value: /data/twiggy.db
+      - key: PRODUCTION
+        value: "1"
+      - key: ENABLE_EVAL_TOKEN
+        value: "0"
+      # PUBLIC_URL defaults to RENDER_EXTERNAL_URL; set it by hand only for a custom domain
+
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: python genie.py
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    disk:
+      name: twiggy-genie-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: SESSION_DB
+        value: /data/sessions.db
+      - key: PRODUCTION
+        value: "1"
+      - key: ENABLE_EVAL_TOKEN
+        value: "0"
+      - key: MCP_HOSTPORT
+        fromService:
+          type: web
+          name: twiggy-mcp
+          property: hostport
+      - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite

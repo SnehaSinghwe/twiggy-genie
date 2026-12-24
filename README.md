@@ -29,7 +29,7 @@ breaks no constraint, so read those replies in `eval_results.jsonl`.
 
 ## Tests
     pip install -r requirements-dev.txt
-    pytest -q   # 66 tests, no Gemini needed
+    pytest -q   # 73 tests, no Gemini needed
 
 Restaurants follow `open_hours` in IST. For repeatable runs, start the server with `TWIGGY_CLOCK=13:00`.
 Tokens last 7 days; `POST /api/logout` with the bearer header revokes one.
@@ -67,7 +67,7 @@ and an order status line pushed live from the server.
 
 ## Deploy
     docker compose up --build
-Without a volume at `/data`, data resets on every redeploy. `render.yaml` is a starting blueprint for Render. Host `mcp` (port 8000) on any HTTPS host with a persistent volume at `/data`, and set `PUBLIC_URL`. Do not set `TWIGGY_CLOCK`.
+Without a volume at `/data`, data resets on every redeploy. `render.yaml` deploys two services with separate disks; see [DEPLOYMENT.md](DEPLOYMENT.md). Do not set `TWIGGY_CLOCK`.
 Check `/health`, then connect an MCP client to `https://<host>/mcp` with a token from `/api/eval/token`. Deployment is not yet verified.
 
 ## Not yet built

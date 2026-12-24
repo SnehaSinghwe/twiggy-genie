@@ -13,7 +13,11 @@ R = {r["id"]: r for r in load("restaurants")}
 D = {d["id"]: d for d in load("dishes")}
 CENTRE = {c: tuple(sum(r[k] for r in R.values() if r["city"] == c) / sum(r["city"] == c for r in R.values())
           for k in ("lat", "lng")) for c in {r["city"] for r in R.values()}}
-if os.getenv("PRODUCTION") == "1" and os.getenv("ENABLE_EVAL_TOKEN") == "1": print("WARNING: eval tokens are on; those accounts place orders with no human approval.")
+def production(): return os.getenv("PRODUCTION") == "1"
+# PUBLIC_URL wins (custom domains); on Render, fall back to the service's own https address
+public_url = lambda: (os.getenv("PUBLIC_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8000").rstrip("/")
+if production() and not public_url().startswith("https://"): raise SystemExit("PRODUCTION=1 needs an https PUBLIC_URL (approval links carry passwords)")
+if production() and os.getenv("ENABLE_EVAL_TOKEN") == "1": print("WARNING: eval tokens are on; in production those accounts cannot place orders.")
 if os.getenv("TWIGGY_CLOCK"): print("WARNING: TWIGGY_CLOCK is set; opening hours are frozen. Never set it in production.")
 db = sqlite3.connect(os.getenv("DB", "twiggy.db"), check_same_thread=False, isolation_level=None)
 db.execute("pragma journal_mode=wal"); db.execute("pragma busy_timeout=5000")
@@ -224,7 +228,7 @@ def preview_order(ctx: Context, max_total: int | None = None) -> Preview:
     cid = secrets.token_urlsafe(12)
     q("insert into previews values(?,?,?,?)", cid, uid, json.dumps({**c.model_dump(), "profile": p.model_dump()}), time.time() + 300)
     eta = max(D[l.dish_id]["prep_minutes"] for l in c.lines) + travel(p, R[D[c.lines[0].dish_id]["restaurant_id"]])
-    url = f"{os.getenv('PUBLIC_URL', 'http://localhost:8000')}/approve?id={cid}" if q("select 1 from users where id=? and pw is not null", uid) else None
+    url = f"{public_url()}/approve?id={cid}" if q("select 1 from users where id=? and pw is not null", uid) else None
     return Preview(**c.model_dump(), approval_url=url, confirmation_id=cid, expires_in_seconds=300, eta_minutes=eta, address=p.address or p.city)
 
 def order(oid, uid):
@@ -243,6 +247,8 @@ def order(oid, uid):
 def place_order(ctx: Context, confirmation_id: str, confirm_high_value: bool = False) -> Order:
     """Place the previewed cart ONLY after the user says yes. Above Rs 2000, ask a second time, then set confirm_high_value."""
     uid, p = user(ctx)
+    if production() and not q("select 1 from users where id=? and pw is not null", uid):  # includes eval accounts made before the switch
+        raise ValueError("production orders need a signed-up account that can approve them")
     if q("select 1 from users where id=? and pw is not null", uid) and not q("select 1 from approved where id=?", confirmation_id):
         raise ValueError("the account owner must approve this order at the preview's approval_url first")
     seen = q("select snapshot from previews where id=? and user=? and expires>?", confirmation_id, uid, time.time())
@@ -312,7 +318,8 @@ def issue(p, email=None, pw=None):
 
 @mcp.custom_route("/api/eval/token", methods=["POST"])
 async def eval_token(req):
-    if os.getenv("ENABLE_EVAL_TOKEN", "0" if os.getenv("PRODUCTION") == "1" else "1") == "0": return JSONResponse({"error": "not found"}, 404)
+    flag = os.getenv("ENABLE_EVAL_TOKEN", "")
+    if not (flag == "1" if production() else flag != "0"): return JSONResponse({"error": "not found"}, 404)
     ip = getattr(getattr(req, "client", None), "host", "?")
     if throttled("eval:" + ip, 100): return JSONResponse({"error": "too many requests"}, 429)
     failed("eval:" + ip)  # counts every call

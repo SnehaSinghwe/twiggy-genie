@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twiggy Genie</title>
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#1f2328;--mute:#6b7280;--line:#e7e1d8;--brand:#e8590c;--brand-ink:#fff;--ok:#2b8a3e;--bad:#c92a2a;--chip:#fff4e6}
+@media(prefers-color-scheme:dark){:root{--bg:#16130f;--card:#201c17;--ink:#f1ece4;--mute:#a39a8c;--line:#363029;--chip:#2c2218}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;justify-content:space-between;align-items:center;padding:.8rem 1rem;border-bottom:1px solid var(--line);background:var(--card)}
+h1{font-size:1.15rem;margin:0}h1 span{color:var(--brand)}h2{font-size:1rem;margin:.2rem 0 .6rem}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;padding:.4rem .9rem;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}button:disabled{opacity:.5;cursor:wait}
+input,select{min-height:44px;padding:.4rem .7rem;border-radius:10px;border:1px solid var(--line);background:var(--card);width:100%}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+main{max-width:1050px;margin:auto;padding:1rem}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem}
+#auth{max-width:480px;margin:2rem auto}#auth form{display:grid;gap:.6rem}#app{display:none;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1rem}
+@media(max-width:760px){#app{grid-template-columns:1fr}}
+#log{height:52vh;min-height:300px;overflow:auto;display:flex;flex-direction:column;gap:.6rem;padding:.2rem}
+.msg{max-width:88%;padding:.55rem .8rem;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:var(--brand);color:var(--brand-ink)}.bot{align-self:flex-start;background:var(--chip)}.err{color:var(--bad);align-self:flex-start}
+details{font-size:.85rem;color:var(--mute);align-self:flex-start}details div{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.5rem;align-self:stretch}
+.dish{border:1px solid var(--line);border-radius:12px;padding:.6rem;display:grid;gap:.2rem;background:var(--card)}.dish small{color:var(--mute)}
+.preview{border:2px solid var(--brand);border-radius:14px;padding:.8rem;background:var(--card);align-self:stretch}.preview .row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}.chips button{background:var(--chip);min-height:36px;border-radius:99px;font-size:.9rem}
+form.send{display:flex;gap:.5rem}.line{display:flex;justify-content:space-between;gap:.5rem;align-items:center;padding:.3rem 0;border-bottom:1px dashed var(--line)}
+.qty{display:flex;gap:.3rem;align-items:center}.qty button{min-width:36px;min-height:36px;padding:0}
+ol.steps{list-style:none;padding:0;margin:.3rem 0;display:grid;gap:.3rem}ol.steps li{color:var(--mute)}ol.steps li.on{color:var(--ok);font-weight:600}
+ol.steps li::before{content:"○ "}ol.steps li.on::before{content:"● "}.dots{align-self:flex-start;color:var(--mute)}
+.note{color:var(--mute);font-size:.85rem}.sr{position:absolute;left:-9999px}
+</style></head><body>
+<header><h1>Twiggy <span>Genie</span></h1><div><span id="who" class="note"></span> <button id="logout" hidden>Log out</button></div></header>
+<main>
+<section id="auth" class="card" aria-labelledby="authTitle">
+ <h2 id="authTitle">Welcome</h2>
+ <form id="authForm">
+  <label>Email<input id="em" type="email" autocomplete="email" required></label>
+  <label>Password<input id="pw" type="password" autocomplete="current-password" minlength="8" required></label>
+  <div id="signupOnly" style="display:grid;gap:.6rem">
+   <label>Diet<select id="diet"><option value="veg">Vegetarian</option><option value="nonveg">Non-vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option></select></label>
+   <label>City<select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select></label>
+   <label>Allergies (comma separated)<input id="al" placeholder="peanut, dairy"></label>
+   <label>Budget in Rs (optional)<input id="bud" type="number" min="1"></label>
+   <label>Delivery address<input id="adr" autocomplete="street-address"></label>
+  </div>
+  <button class="primary" id="authGo">Sign up</button><button type="button" id="authSwap">I already have an account</button>
+  <p id="authMsg" class="err" role="alert"></p>
+ </form>
+</section>
+<div id="app">
+ <section class="card" aria-label="Chat">
+  <div id="log" role="log" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+  <form class="send" id="sendForm"><label class="sr" for="m">Message</label><input id="m" placeholder="What would you like to eat? (English or Hinglish)" autocomplete="off"><button class="primary" id="sendBtn">Send</button></form>
+ </section>
+ <aside style="display:grid;gap:1rem;align-content:start">
+  <section class="card"><h2>Your cart</h2><div id="cart" class="note">Empty</div></section>
+  <section class="card"><h2>Order status</h2><div id="status" class="note">No order yet</div><ol class="steps" id="steps" hidden></ol><div id="orders" class="note"></div></section>
+ </aside>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const STEPS=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'];
+const CHIPS=['Something spicy under Rs 300','Veg dinner, no dairy','Kuch meetha chahiye','Mera usual order dikhao','Show my cart'];
+let token=sessionStorage.getItem('t')||'',who=sessionStorage.getItem('w')||'',mode='signup',busy=false,orders=JSON.parse(sessionStorage.getItem('o')||'[]');
+
+function setMode(m){mode=m;$('#signupOnly').style.display=m==='signup'?'grid':'none';$('#authGo').textContent=m==='signup'?'Sign up':'Log in';
+ $('#authSwap').textContent=m==='signup'?'I already have an account':'Create an account';$('#pw').autocomplete=m==='signup'?'new-password':'current-password'}
+async function api(path,body){const r=await fetch('/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});return[r.ok,await r.json().catch(()=>({error:'Unexpected response'}))]}
+async function tool(name,args){const r=await fetch('/tool',{method:'POST',body:JSON.stringify({token,name,args})});return r.json()}
+
+$('#authSwap').onclick=()=>setMode(mode==='signup'?'login':'signup');
+$('#authForm').onsubmit=async e=>{e.preventDefault();$('#authMsg').textContent='';$('#authGo').disabled=true;
+ const creds={email:$('#em').value,password:$('#pw').value};let res;
+ if(mode==='login')res=await api('login',creds);
+ else{const profile={diet:$('#diet').value,city:$('#city').value,address:$('#adr').value,allergens:$('#al').value.split(',').map(x=>x.trim()).filter(Boolean)};
+  if($('#bud').value)profile.budget=+$('#bud').value;res=await api('signup',{...creds,profile})}
+ $('#authGo').disabled=false;const[ok,d]=res;if(!ok)return $('#authMsg').textContent=d.error||'Something went wrong';
+ token=d.token;who=creds.email;sessionStorage.setItem('t',token);sessionStorage.setItem('w',who);enter()};
+$('#logout').onclick=async()=>{await fetch('/api/logout',{method:'POST',headers:{authorization:'Bearer '+token}});sessionStorage.clear();location.reload()};
+
+function enter(){$('#auth').style.display='none';$('#app').style.display='grid';$('#logout').hidden=false;$('#who').textContent=who;
+ if(!$('#log').children.length)bot('Hi! Tell me what you feel like eating. I respect your diet and allergies, and I always show the order before placing it. Hinglish is fine too.');
+ CHIPS.forEach(c=>{const b=el('button','',c);b.onclick=()=>send(c);$('#chips').append(b)});
+ tool('view_cart',{}).then(showCart);orders.forEach(o=>listOrder(o));if(orders.length)track(orders[orders.length-1])}
+function bot(t,cls){const m=el('div','msg '+(cls||'bot'),t);$('#log').append(m);scroll();return m}
+function scroll(){$('#log').scrollTop=1e9}
+function showCart(c){const box=$('#cart');box.textContent='';if(!c||c.error||!c.lines||!c.lines.length){box.textContent=c&&c.error?c.error:'Empty';return}
+ for(const l of c.lines){const row=el('div','line');row.append(el('span','',l.name+' · Rs '+l.price));const q=el('span','qty');
+  for(const[s,d,lab]of[['−',-1,'Remove one '+l.name],['+',1,'Add one '+l.name]]){const b=el('button','',s);b.setAttribute('aria-label',lab);
+   b.onclick=async()=>{b.disabled=true;const r=await tool('add_to_cart',{dish_id:l.dish_id,quantity:d});if(r.error){bot(r.error,'err');b.disabled=false}else showCart(r)};
+   q.append(b==null?'':b);if(d===-1)q.append(el('b','',String(l.qty)))}
+  row.append(q);box.append(row)}
+ box.append(el('p','','Total Rs '+c.total));if(c.over_budget)box.append(el('p','note','Above your Rs '+c.budget+' budget.'));
+ const clear=el('button','','Clear cart');clear.onclick=async()=>showCart(await tool('clear_cart',{}));box.append(clear)}
+
+function dishCards(items){const wrap=el('div','cards');
+ for(const d of items){const c=el('div','dish');
+  if(d.price!==undefined){c.append(el('b','',d.name),el('small','',d.restaurant+' · '+d.veg_type+' · spice '+d.spice_level),el('span','','Rs '+d.price+' · '+d.eta_minutes+' min · ★'+d.rating));
+   const b=el('button','','Add to cart');let swap=false;
+   b.onclick=async()=>{b.disabled=true;if(swap)await tool('clear_cart',{});
+    const r=await tool('add_to_cart',{dish_id:d.id,quantity:1});
+    if(r.error){b.disabled=false;if(/another restaurant/.test(r.error)){swap=true;b.textContent='Switch cart to this restaurant';
+      bot('Your cart has dishes from another restaurant, and one order can come from only one restaurant. Tap "Switch cart to this restaurant" on this dish to start a new cart with it.','err')}else bot(r.error,'err')}
+    else{swap=false;showCart(r);b.textContent='Added ✓'}};c.append(b)}
+  else{c.append(el('b','',d.name),el('small','',d.cuisine+' · ★'+d.rating),el('span','','About '+d.eta_minutes+' min'));
+   const b=el('button','','See menu');b.onclick=()=>send('Show the menu of '+d.name);c.append(b)}
+  wrap.append(c)}
+ $('#log').append(wrap);scroll()}
+
+function previewCard(p){const c=el('div','preview');c.append(el('b','','Please check your order'));
+ for(const l of p.lines)c.append(el('div','line',l.qty+' × '+l.name+' — Rs '+(l.qty*l.price)));
+ c.append(el('p','','Total Rs '+p.total+' · about '+p.eta_minutes+' min'));
+ if(p.over_budget)c.append(el('p','err','Above your Rs '+p.budget+' budget. Confirming places it anyway.'));
+ if(p.total>2000)c.append(el('p','err','This is above Rs 2000, so you will be asked to confirm twice.'));
+ if(p.approval_url){const a=el('a','','Approve with your password first');a.href=p.approval_url;a.target='_blank';a.rel='noopener noreferrer';c.append(a)}
+ const row=el('div','row'),ok=el('button','primary',p.asked?'Confirm again':'Confirm order'),no=el('button','','Not yet');
+ ok.onclick=()=>{c.remove();send('yes')};no.onclick=()=>{c.remove();$('#m').focus()};row.append(ok,no);c.append(row);$('#log').append(c);scroll()}
+
+function listOrder(id){const d=el('div','',id);d.id='o-'+id;$('#orders').append(d)}
+function track(id){$('#status').textContent='Order '+id;const ol=$('#steps');ol.hidden=false;
+ fetch('/orders/events',{method:'POST',body:JSON.stringify({token,order_id:id})}).then(async res=>{const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf('\n\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+2);if(!line.startsWith('data: '))continue;const o=JSON.parse(line.slice(6));
+    ol.textContent='';const at=STEPS.indexOf(o.status);
+    if(o.status==='CANCELLED')ol.append(el('li','','Cancelled'));
+    else STEPS.forEach((s,k)=>{const h=o.history.find(x=>x.startsWith(s));ol.append(el('li',k<=at?'on':'',s.replaceAll('_',' ').toLowerCase()+(h?' · '+h.split(' ')[1].slice(11,19):'')))})}}}).catch(()=>{$('#status').textContent='Tracking unavailable'})}
+
+async function send(text){text=(text||$('#m').value).trim();if(!text||busy)return;busy=true;$('#sendBtn').disabled=true;$('#m').value='';
+ $('#log').append(el('div','msg user',text));const dots=el('div','dots','Genie is thinking…');$('#log').append(dots);scroll();
+ const trace=el('details'),sum=el('summary','','Tool calls'),calls=[];trace.append(sum);let shown=false;
+ try{const res=await fetch('/chat/stream',{method:'POST',body:JSON.stringify({token,message:text})});if(!res.ok)throw new Error('Server error '+res.status);
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+  const handle=ev=>{
+   if(ev.type==='tool'){calls.push(ev);if(!shown){dots.before(trace);shown=true}sum.textContent='Tool calls ('+calls.length+')';
+    trace.append(el('div','',(ev.ok?'✓ ':'✗ ')+ev.tool+' '+JSON.stringify(ev.args)+(ev.error?' — '+ev.error:'')));
+    if(ev.ok&&ev.result&&ev.result.result&&ev.result.result.length)dishCards(ev.result.result)}
+   else{dots.remove();bot(ev.reply||ev.error||'No reply',ev.error?'err':'bot');if(ev.cart)showCart(ev.cart);
+    if(ev.pending&&ev.pending.confirmation_id)previewCard(ev.pending);
+    const m=/Order (O\w+) placed/.exec(ev.reply||'');if(m){orders.push(m[1]);sessionStorage.setItem('o',JSON.stringify(orders));listOrder(m[1]);track(m[1])}}};
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf('\n\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+2);if(line.startsWith('data: '))handle(JSON.parse(line.slice(6)))}}}
+ catch(e){dots.remove();bot('Something went wrong: '+e.message+'. Please try again.','err')}
+ busy=false;$('#sendBtn').disabled=false;$('#m').focus()}
+$('#sendForm').onsubmit=e=>{e.preventDefault();send()};
+setMode('signup');if(token)enter();
+</script></body></html>

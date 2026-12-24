@@ -1,0 +1,5 @@
+mcp>=1.10,<2
+uvicorn
+httpx
+argon2-cffi>=23.1
+jsonschema

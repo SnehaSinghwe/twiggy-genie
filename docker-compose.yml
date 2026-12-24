@@ -1,0 +1,15 @@
+services:
+  mcp:
+    build: .
+    ports: ["8000:8000"]
+    environment: [PUBLIC_URL=${PUBLIC_URL:-http://localhost:8000}]
+    volumes: [data:/data]
+  genie:
+    build: .
+    command: python genie.py
+    ports: ["3000:3000"]
+    environment: [GEMINI_API_KEY, "GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite}", "MCP_URL=http://mcp:8000/mcp"]
+    volumes: [data:/data]
+    depends_on: [mcp]
+volumes:
+  data:

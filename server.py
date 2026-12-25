@@ -130,7 +130,7 @@ mcp = FastMCP("twiggy", host="0.0.0.0", port=int(os.getenv("PORT", 8000)), state
 
 @mcp.tool()
 def search_restaurants(ctx: Context, cuisine: str = "", veg_only: bool = False, max_price: int | None = None,
-                       min_rating: float = 0, query: str = "", max_eta_minutes: int | None = None, min_spice: int = 1) -> list[Restaurant]:
+                       min_rating: float = 0, query: str = "", max_eta_minutes: int | None = None, min_spice: int = 0) -> list[Restaurant]:
     """Open restaurants in your city with at least one dish safe for your profile and matching the filters."""
     _, p = user(ctx); best = {}
     for d in D.values():
@@ -145,7 +145,7 @@ def search_restaurants(ctx: Context, cuisine: str = "", veg_only: bool = False, 
     return sorted(found, key=lambda r: (-r.rating, r.eta_minutes))[:10]
 
 @mcp.tool()
-def search_dishes(ctx: Context, query: str = "", max_price: int | None = None, min_spice: int = 1,
+def search_dishes(ctx: Context, query: str = "", max_price: int | None = None, min_spice: int = 0,
                   max_eta_minutes: int | None = None, restaurant_id: str = "") -> list[Dish]:
     """Find individual dishes safe for your profile. `query` is free text such as "spicy", "sweet", "dessert", "chicken biryani" or "sweet and spicy"; spicy words rank hotter dishes first. Best match first."""
     _, p = user(ctx); found = []; words, spicy = parse_query(query)
@@ -161,7 +161,7 @@ def search_dishes(ctx: Context, query: str = "", max_price: int | None = None, m
     return [dish for _, dish in ranked][:15]
 
 @mcp.tool()
-def get_menu(ctx: Context, restaurant_id: str, max_price: int | None = None, min_spice: int = 1) -> list[Dish]:
+def get_menu(ctx: Context, restaurant_id: str, max_price: int | None = None, min_spice: int = 0) -> list[Dish]:
     """Dishes safe for your allergens and diet. Unsafe dishes are hidden."""
     _, p = user(ctx)
     if restaurant_id not in R: raise ValueError("unknown restaurant")

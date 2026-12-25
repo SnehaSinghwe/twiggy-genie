@@ -95,7 +95,7 @@ function showCart(c){const box=$('#cart');box.textContent='';if(!c||c.error||!c.
  box.append(el('p','','Total Rs '+c.total));if(c.over_budget)box.append(el('p','note','Above your Rs '+c.budget+' budget.'));
  const clear=el('button','','Clear cart');clear.onclick=async()=>showCart(await tool('clear_cart',{}));box.append(clear)}
 
-function dishCards(items){const wrap=el('div','cards');
+function dishCards(items,total){const wrap=el('div','cards');
  for(const d of items){const c=el('div','dish');
   if(d.price!==undefined){c.append(el('b','',d.name),el('small','',d.restaurant+' · '+d.veg_type+' · spice '+d.spice_level),el('span','','Rs '+d.price+' · '+d.eta_minutes+' min · ★'+d.rating));
    const b=el('button','','Add to cart');let swap=false;
@@ -107,7 +107,7 @@ function dishCards(items){const wrap=el('div','cards');
   else{c.append(el('b','',d.name),el('small','',d.cuisine+' · ★'+d.rating),el('span','','About '+d.eta_minutes+' min'));
    const b=el('button','','See menu');b.onclick=()=>send('Show the menu of '+d.name);c.append(b)}
   wrap.append(c)}
- $('#log').append(wrap);scroll()}
+ $('#log').append(wrap);if(total>items.length)$('#log').append(el('p','note','Showing '+items.length+' of '+total+' dishes. Ask me to narrow it down.'));scroll()}
 
 function previewCard(p){const c=el('div','preview');c.append(el('b','','Please check your order'));
  for(const l of p.lines)c.append(el('div','line',l.qty+' × '+l.name+' — Rs '+(l.qty*l.price)));
@@ -135,7 +135,7 @@ async function send(text){text=(text||$('#m').value).trim();if(!text||busy)retur
   const handle=ev=>{
    if(ev.type==='tool'){calls.push(ev);if(!shown){dots.before(trace);shown=true}sum.textContent='Tool calls ('+calls.length+')';
     trace.append(el('div','',(ev.ok?'✓ ':'✗ ')+ev.tool+' '+JSON.stringify(ev.args)+(ev.error?' — '+ev.error:'')));
-    if(ev.ok&&ev.result&&ev.result.result&&ev.result.result.length)dishCards(ev.result.result)}
+    if(ev.ok&&ev.result&&ev.result.result&&ev.result.result.length)dishCards(ev.result.result,ev.result.total)}
    else{dots.remove();bot(ev.reply||ev.error||'No reply',ev.error?'err':'bot');if(ev.cart)showCart(ev.cart);
     if(ev.pending&&ev.pending.confirmation_id)previewCard(ev.pending);
     const m=/Order (O\w+) placed/.exec(ev.reply||'');if(m){orders.push(m[1]);sessionStorage.setItem('o',JSON.stringify(orders));listOrder(m[1]);track(m[1])}}};

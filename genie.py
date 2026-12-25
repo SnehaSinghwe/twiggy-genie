@@ -32,6 +32,14 @@ def save_session(key, s):
 REFERS = re.compile(r"(make it (two|three|\d+)|add (it|that|one)( more)?|one more|another( one)?|ek aur|isme se ek add kar do)[.! ]*")
 YES = re.compile(r"(yes|yes please|yes,? place (the )?order|confirm( it)?|go ahead|haan|haan,? kar do)[.! ]*")
 
+_NAMES = json.load(open(Path(__file__).parent / "data" / "dishes.json", encoding="utf-8"))
+BASES = sorted({re.sub(r"\s*\([^)]*\)\s*$", "", d["name"]).strip().lower() for d in _NAMES}, key=len, reverse=True)
+
+def unsupported_dishes(reply, blob):
+    """Dish names in a reply that appear nowhere in this conversation's tool results or the user's words."""
+    text = reply.lower()
+    return [b for b in BASES if re.search(r"\b" + re.escape(b) + r"\b", text) and b not in blob]
+
 def check_call(schemas, name, args):
     """Reject calls the model must not make: tools it was never offered (place_order is never offered) or bad arguments."""
     if name not in schemas: return f"unknown tool {name}"
@@ -58,7 +66,7 @@ async def turn(token, message, emit=None):
                 out = {"error": res.content[0].text} if res.isError else res.structuredContent
                 trace.append({"tool": name, "args": args, "ok": not res.isError})
                 if emit: await emit({"type": "tool", "tool": name, "args": args, "ok": not res.isError, "error": out["error"] if res.isError else None,
-                    "result": {"result": out["result"][:6]} if not res.isError and name in ("search_dishes", "search_restaurants", "get_menu") else None})
+                    "result": {"result": out["result"][:12], "total": len(out["result"])} if not res.isError and name in ("search_dishes", "search_restaurants", "get_menu") else None})
                 return out
             async def done(reply):
                 save_session(key, s)
@@ -122,6 +130,9 @@ async def turn(token, message, emit=None):
                     history.append({"role": "user", "parts": results})
             reply = "".join(p.get("text", "") for p in content.get("parts", []) if not p.get("thought"))
             if calls: return await done("I couldn't finish that. Please rephrase.")
+            missing = unsupported_dishes(reply, json.dumps(history[:-1]).lower())
+            if missing:
+                reply += "\n\nNote: I mentioned " + ", ".join(m.title() for m in missing) + ", which I could not find in the menus I looked up. Please check before ordering."
             s["history"] = history
             if preview:  # written by code, so the model can't misstate it
                 s["pending"] = preview

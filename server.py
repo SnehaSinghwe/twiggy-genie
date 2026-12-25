@@ -319,6 +319,7 @@ def issue(p, email=None, pw=None):
 @mcp.custom_route("/api/eval/token", methods=["POST"])
 async def eval_token(req):
     flag = os.getenv("ENABLE_EVAL_TOKEN", "")
+        print(f"EVAL_DEBUG production={production()} ENABLE_EVAL_TOKEN={flag!r}")
     if not (flag == "1" if production() else flag != "0"): return JSONResponse({"error": "not found"}, 404)
     ip = getattr(getattr(req, "client", None), "host", "?")
     if throttled("eval:" + ip, 100): return JSONResponse({"error": "too many requests"}, 429)

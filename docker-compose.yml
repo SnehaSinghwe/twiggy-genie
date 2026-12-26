@@ -2,14 +2,33 @@ services:
   mcp:
     build: .
     ports: ["8000:8000"]
-    environment: [PUBLIC_URL=${PUBLIC_URL:-http://localhost:8000}]
+    environment:
+      - PUBLIC_URL=${PUBLIC_URL:-http://localhost:8000}
+      - PRODUCTION=${PRODUCTION:-0}
+      - ENABLE_EVAL_TOKEN=${ENABLE_EVAL_TOKEN:-}
     volumes: [data:/data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
   genie:
     build: .
     command: python genie.py
     ports: ["3000:3000"]
-    environment: [GEMINI_API_KEY, "GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite}", "MCP_URL=http://mcp:8000/mcp"]
-    volumes: [data:/data]
-    depends_on: [mcp]
+    environment:
+      - GEMINI_API_KEY
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      - MCP_URL=http://mcp:8000/mcp
+    volumes: [genie-data:/data]
+    depends_on:
+      mcp:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 volumes:
   data:
+  genie-data:

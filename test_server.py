@@ -135,12 +135,27 @@ def test_revoked_or_expired_token_is_rejected():
     with pytest.raises(ValueError): s.view_cart(ctx)
 
 def test_default_budget_warns_but_explicit_budget_blocks():
-    soft = make(budget=None); s.add_to_cart(soft, dish()["id"], 50)
-    pv = s.preview_order(soft); assert pv.over_budget and pv.budget == 500
-    hard = make(budget=100); s.add_to_cart(hard, dish()["id"], 50)
-    with pytest.raises(ValueError): s.preview_order(hard)
-    assert s.preview_order(hard, max_total=100000).confirmation_id  # only an explicit, higher limit passes
+    soft = make(budget=None)
+    s.add_to_cart(soft, dish()["id"], 50)
+    pv = s.preview_order(soft)
+    assert pv.over_budget and pv.budget == 500
 
+    hard = make(budget=100)
+    s.add_to_cart(hard, dish()["id"], 50)
+
+    with pytest.raises(ValueError):
+        s.preview_order(hard)
+
+    # A caller-supplied higher limit must never override the saved budget.
+    with pytest.raises(ValueError):
+        s.preview_order(hard, max_total=100000)
+
+    # A stricter caller-supplied limit must also be enforced.
+    affordable = make(budget=10000)
+    s.add_to_cart(affordable, dish()["id"], 1)
+
+    with pytest.raises(ValueError):
+        s.preview_order(affordable, max_total=1)
 # ---- policy consistency: the server must agree with an independent oracle on every dish ----
 from itertools import product
 from policy import find_allergens

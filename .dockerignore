@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+__pycache__
+e2e
+.pytest_cache

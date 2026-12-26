@@ -2,3 +2,7 @@
 __pycache__/
 sessions.db
 .env
+.env.*
+!.env.example
+*.db-wal
+*.db-shm
